@@ -1,0 +1,207 @@
+import { Answers, Format, Goal, Platform, Recommendation } from "./types";
+import { PLATFORMS } from "./platforms";
+import { INTEREST_LABEL, NICHE_IDEAS } from "./questions";
+
+const REQUIRED = ["format", "face", "time", "goal", "consistency"];
+
+export function isComplete(a: Answers): boolean {
+  return (
+    (a.interests?.length ?? 0) >= 1 &&
+    REQUIRED.every((k) => (a[k]?.length ?? 0) >= 1)
+  );
+}
+
+// Q2(표현방식) -> 실제 콘텐츠 포맷
+const FORMAT_MAP: Record<string, Format[]> = {
+  text: ["text", "newsletter"],
+  talk: ["longvideo", "audio"],
+  photo: ["photo"],
+  short: ["shortvideo"],
+  edit: ["longvideo", "shortvideo"],
+};
+
+export const FORMAT_LABEL: Record<string, { label: string; emoji: string }> = {
+  text: { label: "글", emoji: "✍️" },
+  talk: { label: "영상·음성", emoji: "🎤" },
+  photo: { label: "사진·이미지", emoji: "📸" },
+  short: { label: "숏폼 영상", emoji: "⚡" },
+  edit: { label: "영상", emoji: "🎬" },
+};
+
+const FORMAT_REASON: Record<string, string> = {
+  text: "글쓰기가 편한 당신에게 잘 맞아요",
+  talk: "말로 설명하는 강점을 살릴 수 있어요",
+  photo: "사진·비주얼로 승부하기 좋아요",
+  short: "짧고 임팩트 있는 포맷이에요",
+  edit: "영상 편집 역량을 살릴 수 있어요",
+};
+
+const GOAL_REASON: Record<Goal, string> = {
+  money: "수익화 잠재력이 큰 편이에요",
+  brand: "전문성·브랜딩을 쌓기 좋아요",
+  record: "부담 없이 꾸준히 기록하기 좋아요",
+  connect: "팬들과 소통하기 좋은 채널이에요",
+  influence: "영향력·성장에 유리해요",
+};
+
+const TIME_BUDGET: Record<string, number> = {
+  t_low: 1,
+  t_mid: 2,
+  t_high: 3,
+  t_max: 4,
+};
+
+function scorePlatform(p: Platform, a: Answers): Recommendation {
+  const fmtPref = a.format?.[0] ?? "text";
+  const userFormats = FORMAT_MAP[fmtPref] ?? [];
+  const time = a.time?.[0] ?? "t_mid";
+  const face = a.face?.[0] ?? "voice_ok";
+  const goal = (a.goal?.[0] as Goal) ?? "record";
+  const reasons: string[] = [];
+
+  // 1) 포맷 매칭 (최대 45)
+  const primary = userFormats[0];
+  let format = 10;
+  if (primary && p.formats.includes(primary)) format = 45;
+  else if (p.formats.some((f) => userFormats.includes(f))) format = 33;
+  if (format >= 33) reasons.push(FORMAT_REASON[fmtPref]);
+
+  // 2) 얼굴/목소리 (최대 15)
+  let faceScore: number;
+  if (face === "faceless") {
+    faceScore = p.faceExposure === "none" ? 15 : 6;
+    if (p.faceExposure === "none") reasons.push("얼굴 노출 없이 시작할 수 있어요");
+  } else if (face === "voice_ok") {
+    faceScore =
+      p.faceExposure === "voice" ? 15 : p.faceExposure === "none" ? 13 : 9;
+  } else {
+    faceScore = p.faceExposure === "optional" ? 15 : 11;
+  }
+
+  // 3) 시간 여유 vs 제작 부담 (최대 15)
+  const budget = TIME_BUDGET[time] ?? 2;
+  let timeScore: number;
+  if (budget >= p.effort + 1) timeScore = 15;
+  else if (budget === p.effort) timeScore = 12;
+  else if (budget === p.effort - 1) timeScore = 7;
+  else timeScore = 3;
+  if (p.effort === 3 && budget <= 1)
+    reasons.push("※ 제작 부담이 커서, 시간이 늘면 도전하기 좋아요");
+
+  // 4) 목표 적합도 (최대 25)
+  const gf = p.goalFit[goal] ?? 1;
+  const goalScore = gf === 3 ? 25 : gf === 2 ? 16 : 8;
+  if (gf === 3) reasons.push(GOAL_REASON[goal]);
+
+  if (goal === "influence" && p.growthSpeed === 3)
+    reasons.push("지금 가장 빠르게 성장할 수 있는 채널이에요");
+
+  const score = Math.min(100, Math.round(format + faceScore + timeScore + goalScore));
+  // 중복 제거 + 최대 3개
+  const uniqueReasons = Array.from(new Set(reasons)).slice(0, 3);
+  return { platform: p, score, reasons: uniqueReasons };
+}
+
+export function recommendPlatforms(a: Answers, top = 3): Recommendation[] {
+  return PLATFORMS.map((p) => scorePlatform(p, a))
+    .sort((x, y) => y.score - x.score)
+    .slice(0, top);
+}
+
+export function recommendedCategories(a: Answers) {
+  return (a.interests ?? []).map((v) => ({
+    value: v,
+    label: INTEREST_LABEL[v] ?? v,
+    ideas: NICHE_IDEAS[v] ?? [],
+  }));
+}
+
+const CONSISTENCY_TIP: Record<string, string> = {
+  daily: "매일 조금씩 쌓는 스타일이니, 짧게라도 ‘매일 한 번 손대기’를 습관으로 만들면 강력해요.",
+  burst: "몰아서 하는 편이라면, 하루 날 잡고 여러 개를 미리 만들어 ‘예약 발행’으로 주기를 맞춰보세요.",
+  quality: "완성도를 중시하니, 개수 욕심보다 ‘적게 자주’로 퀄리티를 지키는 게 잘 맞아요.",
+};
+
+export function cadencePlan(a: Answers, top: Platform) {
+  const time = a.time?.[0] ?? "t_mid";
+  const mult: Record<string, number> = {
+    t_low: 0.55,
+    t_mid: 0.85,
+    t_high: 1,
+    t_max: 1.2,
+  };
+  const postsPerWeek = Math.max(
+    1,
+    Math.min(7, Math.round(top.postsPerWeek * (mult[time] ?? 1)))
+  );
+  const consistency = a.consistency?.[0] ?? "daily";
+  return {
+    postsPerWeek,
+    base: top.cadence,
+    tip: CONSISTENCY_TIP[consistency] ?? CONSISTENCY_TIP.daily,
+  };
+}
+
+export type RoadmapStage = {
+  n: number;
+  title: string;
+  tag?: string;
+  desc: string;
+  actions: string[];
+};
+
+export function roadmapStages(top: Platform): RoadmapStage[] {
+  return [
+    {
+      n: 0,
+      title: "세팅",
+      tag: "지금 여기",
+      desc: "채널을 열고 컨셉을 정합니다.",
+      actions: [
+        `${top.name} 계정 개설`,
+        "닉네임·주제·프로필 한 줄 정하기",
+        "첫 콘텐츠 1개 발행",
+      ],
+    },
+    {
+      n: 1,
+      title: "축적",
+      desc: "정해진 주기로 꾸준히 쌓습니다.",
+      actions: [
+        "추천 주기대로 30개까지 발행",
+        "‘완벽’보다 ‘완성·발행’ 우선",
+        "잘 되는 소재 메모해두기",
+      ],
+    },
+    {
+      n: 2,
+      title: "성장",
+      desc: "데이터를 보고 잘 되는 걸 키웁니다.",
+      actions: [
+        "조회·유입 통계 확인",
+        "반응 좋은 주제 더 깊게(더블다운)",
+        "구독·이웃·팔로워 늘리기",
+      ],
+    },
+    {
+      n: 3,
+      title: "수익화",
+      desc: "수익 채널을 붙입니다.",
+      actions: [
+        `${top.monetize} 조건 확인·신청`,
+        "첫 제휴·협찬 시도",
+        "수익·성과 기록 시작",
+      ],
+    },
+    {
+      n: 4,
+      title: "확장",
+      desc: "나만의 시스템으로 지속합니다.",
+      actions: [
+        "2번째 채널로 확장",
+        "나만의 포맷·브랜딩 확립",
+        "지속 가능한 제작 루틴 만들기",
+      ],
+    },
+  ];
+}
