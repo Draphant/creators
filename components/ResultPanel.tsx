@@ -8,6 +8,9 @@ import {
   recommendedCategories,
 } from "@/lib/recommend";
 import PlatformCard from "./PlatformCard";
+import CreatorTypeCard from "./CreatorTypeCard";
+import IdeaGenerator from "./IdeaGenerator";
+import { pickCreatorType } from "@/lib/creatorType";
 
 export default function ResultPanel({ answers }: { answers: Answers }) {
   const fmtPref = answers.format?.[0] ?? "text";
@@ -16,9 +19,13 @@ export default function ResultPanel({ answers }: { answers: Answers }) {
   const recs = recommendPlatforms(answers, 3);
   const top = recs[0].platform;
   const cadence = cadencePlan(answers, top);
+  const creatorType = pickCreatorType(answers);
 
   return (
     <div className="flex flex-col gap-5">
+      {/* 나의 크리에이터 유형 */}
+      <CreatorTypeCard type={creatorType} />
+
       {/* 요약 헤드라인 */}
       <section className="card p-6 relative overflow-hidden">
         <span
@@ -129,6 +136,9 @@ export default function ResultPanel({ answers }: { answers: Answers }) {
           </span>
         </div>
       </section>
+
+      {/* 첫 콘텐츠 아이디어 생성기 */}
+      <IdeaGenerator answers={answers} />
     </div>
   );
 }
