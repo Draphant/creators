@@ -28,8 +28,8 @@ const FORMAT_HINT: Record<string, string> = {
 export type Idea = { title: string; hint: string };
 
 export function generateIdeas(a: Answers, seed = 0, count = 10): Idea[] {
-  const fmt = a.format?.[0] ?? "text";
-  const hint = FORMAT_HINT[fmt] ?? "콘텐츠";
+  const fmtPrefs = a.format?.length ? a.format : ["text"];
+  const hints = fmtPrefs.map((f) => FORMAT_HINT[f] ?? "콘텐츠");
 
   const niches = recommendedCategories(a).flatMap((c) => c.ideas);
   if (niches.length === 0) return [];
@@ -46,8 +46,9 @@ export function generateIdeas(a: Answers, seed = 0, count = 10): Idea[] {
     const angle = ANGLES[(seed + i) % ANGLES.length];
     const title = angle(niche);
     if (!used.has(title)) {
+      // 포맷을 2개 골랐으면 아이디어마다 힌트를 번갈아 표시
+      ideas.push({ title, hint: hints[ideas.length % hints.length] });
       used.add(title);
-      ideas.push({ title, hint });
     }
   }
   return ideas.slice(0, count);

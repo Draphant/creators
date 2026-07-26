@@ -13,8 +13,8 @@ import IdeaGenerator from "./IdeaGenerator";
 import { pickCreatorType } from "@/lib/creatorType";
 
 export default function ResultPanel({ answers }: { answers: Answers }) {
-  const fmtPref = answers.format?.[0] ?? "text";
-  const fmt = FORMAT_LABEL[fmtPref] ?? FORMAT_LABEL.text;
+  const fmtPrefs = answers.format?.length ? answers.format : ["text"];
+  const fmts = fmtPrefs.map((f) => FORMAT_LABEL[f] ?? FORMAT_LABEL.text);
   const categories = recommendedCategories(answers);
   const recs = recommendPlatforms(answers, 3);
   const top = recs[0].platform;
@@ -37,8 +37,10 @@ export default function ResultPanel({ answers }: { answers: Answers }) {
           🎯 진단 결과
         </p>
         <h2 className="text-[22px] sm:text-[25px] font-extrabold leading-tight pl-2 mt-1">
-          <span className="brand-text">{fmt.emoji} {fmt.label}</span> 콘텐츠로
-          시작하는 게 잘 맞아요
+          <span className="brand-text">
+            {fmts.map((f) => `${f.emoji} ${f.label}`).join(" · ")}
+          </span>{" "}
+          콘텐츠로 시작하는 게 잘 맞아요
         </h2>
         <p className="text-[13.5px] text-[var(--color-muted)] pl-2 mt-1.5">
           아래 추천 플랫폼과 주기대로 시작해서, 성장 로드맵을 한 단계씩 밟아보세요.

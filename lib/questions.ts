@@ -26,8 +26,9 @@ export const QUESTIONS: Question[] = [
   {
     id: "format",
     title: "콘텐츠를 만든다면, 어떤 방식이 제일 편해요?",
-    subtitle: "가장 나다운 표현 방식 하나.",
-    multi: false,
+    subtitle: "가장 나다운 표현 방식으로, 최대 2개까지.",
+    multi: true,
+    max: 2,
     options: [
       { value: "text", label: "글로 차분히 정리하는 게 좋다", emoji: "✍️" },
       { value: "talk", label: "말로 설명하는 게 좋다", emoji: "🎤" },
@@ -62,8 +63,9 @@ export const QUESTIONS: Question[] = [
   {
     id: "goal",
     title: "콘텐츠로 이루고 싶은 건?",
-    subtitle: "가장 큰 동기 하나.",
-    multi: false,
+    subtitle: "가장 큰 동기로, 최대 2개까지.",
+    multi: true,
+    max: 2,
     options: [
       { value: "money", label: "수익화 (부수입·전업)", emoji: "💰" },
       { value: "brand", label: "전문성·퍼스널 브랜딩", emoji: "🏅" },

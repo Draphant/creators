@@ -52,19 +52,27 @@ const TIME_BUDGET: Record<string, number> = {
 };
 
 function scorePlatform(p: Platform, a: Answers): Recommendation {
-  const fmtPref = a.format?.[0] ?? "text";
-  const userFormats = FORMAT_MAP[fmtPref] ?? [];
+  const fmtPrefs = a.format?.length ? a.format : ["text"];
+  const userFormats = Array.from(
+    new Set(fmtPrefs.flatMap((f) => FORMAT_MAP[f] ?? []))
+  );
   const time = a.time?.[0] ?? "t_mid";
   const face = a.face?.[0] ?? "voice_ok";
-  const goal = (a.goal?.[0] as Goal) ?? "record";
+  const goals = (a.goal?.length ? a.goal : ["record"]) as Goal[];
   const reasons: string[] = [];
 
-  // 1) 포맷 매칭 (최대 45)
+  // 1) 포맷 매칭 (최대 45) — 선택한 포맷 중 하나라도 맞으면 가점
   const primary = userFormats[0];
   let format = 10;
   if (primary && p.formats.includes(primary)) format = 45;
-  else if (p.formats.some((f) => userFormats.includes(f))) format = 33;
-  if (format >= 33) reasons.push(FORMAT_REASON[fmtPref]);
+  else if (p.formats.some((f) => userFormats.includes(f))) format = 38;
+  if (format >= 38) {
+    const matchedPref =
+      fmtPrefs.find((fp) =>
+        (FORMAT_MAP[fp] ?? []).some((f) => p.formats.includes(f))
+      ) ?? fmtPrefs[0];
+    reasons.push(FORMAT_REASON[matchedPref]);
+  }
 
   // 2) 얼굴/목소리 (최대 15)
   let faceScore: number;
@@ -88,12 +96,15 @@ function scorePlatform(p: Platform, a: Answers): Recommendation {
   if (p.effort === 3 && budget <= 1)
     reasons.push("※ 제작 부담이 커서, 시간이 늘면 도전하기 좋아요");
 
-  // 4) 목표 적합도 (최대 25)
-  const gf = p.goalFit[goal] ?? 1;
+  // 4) 목표 적합도 (최대 25) — 선택한 목표 중 가장 잘 맞는 값 기준
+  const gf = Math.max(...goals.map((g) => p.goalFit[g] ?? 1));
   const goalScore = gf === 3 ? 25 : gf === 2 ? 16 : 8;
-  if (gf === 3) reasons.push(GOAL_REASON[goal]);
+  if (gf === 3) {
+    const bestGoal = goals.find((g) => (p.goalFit[g] ?? 1) === 3);
+    if (bestGoal) reasons.push(GOAL_REASON[bestGoal]);
+  }
 
-  if (goal === "influence" && p.growthSpeed === 3)
+  if (goals.includes("influence") && p.growthSpeed === 3)
     reasons.push("지금 가장 빠르게 성장할 수 있는 채널이에요");
 
   const score = Math.min(100, Math.round(format + faceScore + timeScore + goalScore));

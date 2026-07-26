@@ -92,8 +92,8 @@ export const CREATOR_TYPES: CreatorType[] = [
 ];
 
 export function pickCreatorType(a: Answers): CreatorType {
-  const format = a.format?.[0];
-  const goal = a.goal?.[0];
+  const formats = a.format ?? [];
+  const goals = a.goal ?? [];
   const consistency = a.consistency?.[0];
   const interests = a.interests ?? [];
 
@@ -102,8 +102,8 @@ export function pickCreatorType(a: Answers): CreatorType {
 
   for (const t of CREATOR_TYPES) {
     let s = 0;
-    if (format && t.formats.includes(format)) s += 4;
-    if (goal && (t.goals as string[]).includes(goal)) s += 4;
+    if (formats.some((f) => t.formats.includes(f))) s += 4;
+    if (goals.some((g) => (t.goals as string[]).includes(g))) s += 4;
     if (consistency && t.consistency?.includes(consistency)) s += 1.5;
     if (t.interests)
       s += interests.filter((i) => t.interests!.includes(i)).length * 1.5;
