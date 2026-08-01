@@ -4,8 +4,10 @@ import { Answers } from "@/lib/types";
 import {
   FORMAT_LABEL,
   cadencePlan,
+  firstContentSteps,
   recommendPlatforms,
   recommendedCategories,
+  whyThisPlatform,
 } from "@/lib/recommend";
 import PlatformCard from "./PlatformCard";
 import CreatorTypeCard from "./CreatorTypeCard";
@@ -20,6 +22,8 @@ export default function ResultPanel({ answers }: { answers: Answers }) {
   const top = recs[0].platform;
   const cadence = cadencePlan(answers, top);
   const creatorType = pickCreatorType(answers);
+  const why = whyThisPlatform(answers, recs[0]);
+  const steps = firstContentSteps(answers, top);
 
   return (
     <div className="flex flex-col gap-5">
@@ -85,6 +89,35 @@ export default function ResultPanel({ answers }: { answers: Answers }) {
         </div>
       </section>
 
+      {/* 왜 이 플랫폼이 1순위인가 — 내 답변 → 추천 근거 */}
+      <section className="card p-6">
+        <h2 className="text-[18px] font-extrabold mb-1">
+          🧭 왜 <span className="brand-text">{top.name}</span>이 1순위일까?
+        </h2>
+        <p className="text-[12.5px] text-[var(--color-muted)] mb-3">
+          당신이 고른 답변을 근거로 매칭한 결과예요.
+        </p>
+        <div className="flex flex-wrap gap-1.5 mb-3.5">
+          {why.tags.map((t) => (
+            <span key={t} className="chip">
+              {t}
+            </span>
+          ))}
+        </div>
+        <p className="text-[13.5px] leading-relaxed">{why.sentence}</p>
+        {why.reasons.length > 0 && (
+          <ul className="mt-3 flex flex-col gap-1.5">
+            {why.reasons.map((r) => (
+              <li key={r} className="text-[13px] flex gap-2">
+                <span className="brand-text font-extrabold shrink-0">✓</span>
+                <span>{r}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-[12px] text-[var(--color-muted)] mt-3">👉 {why.goodFit}</p>
+      </section>
+
       {/* 업로드 주기 가이드 */}
       <section className="card p-6">
         <h2 className="text-[18px] font-extrabold mb-1">📅 업로드 주기 가이드</h2>
@@ -137,6 +170,45 @@ export default function ResultPanel({ answers }: { answers: Answers }) {
             이깁니다.
           </span>
         </div>
+      </section>
+
+      {/* 첫 발행까지 3스텝 — 결정 다음의 '실행'을 잡아주기 */}
+      <section className="card p-6">
+        <h2 className="text-[18px] font-extrabold mb-1">🚀 첫 발행까지 딱 3스텝</h2>
+        <p className="text-[12.5px] text-[var(--color-muted)] mb-4">
+          <b className="text-[var(--color-ink)]">{top.name}</b>에서 오늘 바로 시작할 수
+          있는 순서예요. 결정보다 중요한 건 첫 발행이에요.
+        </p>
+        <ol className="flex flex-col gap-3">
+          {steps.map((s) => (
+            <li
+              key={s.n}
+              className="flex gap-3 rounded-xl px-4 py-3"
+              style={{ background: "var(--color-surface-2)" }}
+            >
+              <div className="w-7 h-7 rounded-full brand-gradient text-white flex items-center justify-center text-[13px] font-extrabold shrink-0">
+                {s.n}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[14px] font-extrabold">{s.title}</p>
+                <p className="text-[12.5px] text-[var(--color-muted)] mt-0.5 leading-relaxed">
+                  {s.desc}
+                </p>
+                {s.href && (
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-ghost mt-2 text-[12.5px]"
+                    style={{ padding: "6px 12px" }}
+                  >
+                    {s.cta}
+                  </a>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {/* 첫 콘텐츠 아이디어 생성기 */}

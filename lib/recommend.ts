@@ -153,6 +153,86 @@ export function cadencePlan(a: Answers, top: Platform) {
   };
 }
 
+// ── 결과 화면: '왜 이 플랫폼인지' 근거 + 첫 발행 실행 스텝 ──────────────
+
+const FACE_TAG: Record<string, string> = {
+  face_ok: "😎 얼굴 노출 OK",
+  voice_ok: "🎧 목소리만 OK",
+  faceless: "🙈 얼굴·목소리 비공개",
+};
+const TIME_TAG: Record<string, string> = {
+  t_low: "⏱️ 주 2시간 이하",
+  t_mid: "🕒 주 3~5시간",
+  t_high: "🕘 주 6~10시간",
+  t_max: "🔥 주 10시간+",
+};
+const GOAL_TAG: Record<Goal, string> = {
+  money: "💰 수익화",
+  brand: "🏅 브랜딩",
+  record: "📓 기록",
+  connect: "🤝 소통",
+  influence: "🚀 빠른 성장",
+};
+
+// 사용자가 고른 답변을 압축 태그로 — 추천의 '입력'을 눈에 보이게
+export function answerTags(a: Answers): string[] {
+  const fmtPrefs = a.format?.length ? a.format : ["text"];
+  const tags: string[] = [];
+  fmtPrefs.forEach((f) => {
+    const fl = FORMAT_LABEL[f];
+    if (fl) tags.push(`${fl.emoji} ${fl.label}`);
+  });
+  const face = a.face?.[0];
+  if (face && FACE_TAG[face]) tags.push(FACE_TAG[face]);
+  const time = a.time?.[0];
+  if (time && TIME_TAG[time]) tags.push(TIME_TAG[time]);
+  const goals = (a.goal?.length ? a.goal : ["record"]) as Goal[];
+  goals.forEach((g) => GOAL_TAG[g] && tags.push(GOAL_TAG[g]));
+  return tags;
+}
+
+// #1 플랫폼이 왜 뽑혔는지: 내 답변 태그 + 한 문장 + 근거 목록
+export function whyThisPlatform(a: Answers, rec: Recommendation) {
+  const p = rec.platform;
+  return {
+    sentence: `이렇게 답하신 조합에는 '${p.tagline}'인 ${p.name}이(가) 가장 잘 맞아요.`,
+    tags: answerTags(a),
+    reasons: rec.reasons,
+    goodFit: p.goodFit,
+  };
+}
+
+export type LaunchStep = {
+  n: number;
+  title: string;
+  desc: string;
+  href?: string;
+  cta?: string;
+};
+
+// 첫 콘텐츠 발행까지, 오늘 바로 밟는 3스텝
+export function firstContentSteps(a: Answers, top: Platform): LaunchStep[] {
+  return [
+    {
+      n: 1,
+      title: `${top.name} 계정 만들기`,
+      desc: "채널을 열고 닉네임·주제·프로필 한 줄만 먼저 정해요.",
+      href: top.url,
+      cta: `${top.name} 열기 ↗`,
+    },
+    {
+      n: 2,
+      title: "첫 주제 1개 고르기",
+      desc: "아래 '첫 콘텐츠 아이디어 10'에서 끌리는 제목 하나를 복사하세요.",
+    },
+    {
+      n: 3,
+      title: "이번 주 안에 1개 발행",
+      desc: `${top.cadence} 주기의 첫 걸음. '완벽'보다 '완성해서 올리기'가 먼저예요.`,
+    },
+  ];
+}
+
 export type RoadmapStage = {
   n: number;
   title: string;
